@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "imgui": {
+      "command": "sh",
+      "args": ["tools/imgui/launch.sh"],
+      "env": {}
+    }
+  }
+}

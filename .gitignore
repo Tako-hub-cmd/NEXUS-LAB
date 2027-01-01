@@ -1,0 +1,9 @@
+node_modules
+dist
+*.log
+.DS_Store
+tests/e2e/output
+.claude/settings.local.json
+tools/imgui/output
+__pycache__
+imgui.ini
