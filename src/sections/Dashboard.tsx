@@ -17,7 +17,7 @@ import { Viewport } from '@/ui/views';
 function VisualsPanel() {
   const [on, set] = useSetting<boolean>('visuals.enabled');
   return (
-    <Panel icon={Eye} title="Visuals" subtitle="Enhance your vision." i={0} body="grid grid-cols-[1fr_1fr_0.92fr] gap-2 p-2.5" action={<label className="flex items-center gap-4 pr-2 text-[#b4bdc8]">Master Switch<Toggle large value={on} onChange={set} label="Visuals master switch" /></label>}>
+    <Panel icon={Eye} title="Visuals" subtitle="Enhance your vision." i={0} body="grid grid-cols-[1fr_1fr_0.92fr] gap-2 p-2.5 max-[899px]:grid-cols-1" action={<label className="flex items-center gap-4 pr-2 text-[#b4bdc8]">Master Switch<Toggle large value={on} onChange={set} label="Visuals master switch" /></label>}>
       <Group title="ESP Features" className="row-span-2">
         <div className="space-y-[0.18rem]">
           <SToggle path="visuals.enabled" label="Player ESP" icon={UserRound} tip="Draws the overlays of all players" /><SToggle path="visuals.box.enabled" label="Bounding Boxes" icon={Scan} /><SToggle path="visuals.skeleton.enabled" label="Skeleton ESP" icon={PersonStanding} tip="Follows the animated bones of each character" />

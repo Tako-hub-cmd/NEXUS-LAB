@@ -45,7 +45,7 @@ function Player({ reveal, espAllowed = true, radar }: { reveal: boolean; espAllo
       <div className="relative min-h-72 flex-1 overflow-hidden rounded-lg border border-white/8">
         <Viewport world="studio" className="absolute inset-0" opts={{ esp: () => { const s = useReview.getState(); return s.esp && espAllowed; }, crosshair: r.cam === 'pov' }} />
         {espAllowed && <Segmented className="glass !absolute left-3 top-3 w-64" label="View" value={esp ? 'esp' : 'normal'} onChange={(v) => useReview.setState({ esp: v === 'esp' })} options={{ normal: <><EyeOff size="1.1em" />Normal View</>, esp: <><Eye size="1.1em" />ESP View</> }} />}
-        <Segmented className="glass !absolute right-3 top-3 w-56" label="Camera" value={r.cam} onChange={setCam} options={{ pov: <><UserRound size="1.1em" />Player</>, spectator: <><Video size="1.1em" />Spectator</> }} />
+        <Segmented className="glass !absolute right-3 top-3 w-56 max-[899px]:top-12" label="Camera" value={r.cam} onChange={setCam} options={{ pov: <><UserRound size="1.1em" />Player</>, spectator: <><Video size="1.1em" />Spectator</> }} />
         {radar && esp && <div className="glass absolute bottom-3 left-3 size-44 overflow-hidden rounded-lg border border-white/15"><RadarCanvas className="h-full w-full" /></div>}
         <span className={cx('glass absolute bottom-3 right-3 rounded-md border px-2.5 py-1 text-[0.76rem] font-semibold', esp ? 'border-accent/50 text-accent' : 'border-white/12 text-dim')}>{esp ? 'Shows hidden information' : r.cam === 'pov' ? 'What a clean client shows' : 'What a spectator sees'}</span>
       </div>
@@ -60,11 +60,11 @@ const Points = ({ icon: I, title, items, tone }: { icon: LucideIcon; title: stri
 function Scenarios() {
   const [i, setI] = useState(0), [v, setV] = useState<'assisted' | 'legit'>('assisted'), s = SCENARIOS[i]!, clip = s.clips[v];
   useEffect(() => loadClip(clip), [clip]);
-  const m = useMemo(() => { loadClip(clip); return hiddenTracking(studio().track!); }, [clip]);
+  const m = useMemo(() => hiddenTracking(studio().trackOf(clip)), [clip]);
   return (
     <div className="grid h-full grid-cols-[15.5rem_minmax(0,1fr)_21rem] gap-4 max-[1250px]:grid-cols-[minmax(0,1fr)_19rem] max-[900px]:h-auto max-[900px]:grid-cols-1">
       <Panel icon={BookOpen} title="Scenarios" body="p-2 overflow-auto" className="max-[1250px]:col-span-full max-[1250px]:max-h-44">{SCENARIOS.map((x, n) => <button key={x.id} type="button" aria-current={n === i || undefined} onClick={() => setI(n)} className={cx('t-ui flex w-full gap-3 rounded-lg px-3 py-2.5 text-left transition-colors', n === i ? 'bg-accent/14 shadow-[inset_2px_0_0_var(--accent)]' : 'hover:bg-white/[0.035]')}><span className={cx('num pt-px font-bold', n === i ? 'text-accent' : 'text-mute')}>{n + 1}</span><span><b className="block font-semibold leading-snug">{x.title}</b><span className="text-[0.78rem] text-mute">{x.short}</span></span></button>)}</Panel>
-      <Panel className="overflow-hidden" body="flex flex-col p-3 overflow-auto" i={1}><div className="mb-3 flex items-center gap-4"><p className="min-w-0 flex-1 text-[0.86rem] leading-snug text-[#c3ccd5]">{s.description}</p><Segmented className="w-72 shrink-0" label="Variant" value={v} onChange={setV} options={{ assisted: 'With hidden info', legit: 'Ordinary play' }} /></div><Player reveal radar={s.radar} /></Panel>
+      <Panel className="overflow-hidden" body="flex flex-col p-3 overflow-auto" i={1}><div className="mb-3 flex items-center gap-4 max-[899px]:flex-wrap"><p className="min-w-0 flex-1 text-[0.86rem] leading-snug text-[#c3ccd5]">{s.description}</p><Segmented className="w-72 shrink-0" label="Variant" value={v} onChange={setV} options={{ assisted: 'With hidden info', legit: 'Ordinary play' }} /></div><Player reveal radar={s.radar} /></Panel>
       <Panel icon={ShieldAlert} title="Reading the clip" body="space-y-4 overflow-auto p-4" i={2}>
         <div className="well grid grid-cols-2 p-3"><div><p className="num text-2xl font-bold">{m.seconds.toFixed(1)}<span className="text-sm text-dim"> s</span></p><p className="text-[0.76rem] text-dim">on a hidden opponent</p></div><div><p className="num text-2xl font-bold">{Math.round(m.share)}<span className="text-sm text-dim"> %</span></p><p className="text-[0.76rem] text-dim">of the hidden time</p></div></div>
         <Points icon={Eye} title="What an observer may see" tone="text-info" items={s.sees} /><Points icon={ShieldAlert} title="What may be suspicious" tone="text-accent" items={s.suspicious} /><Points icon={Scale} title="Other explanations" tone="text-ok" items={s.innocent} />
@@ -102,7 +102,7 @@ export default function Detection() {
   const mode = useSettings((s) => s.settings.visuals.enabled);
   return (
     <div className="flex h-full flex-col gap-3 max-[900px]:h-auto">
-      <div className="panel flex shrink-0 items-center gap-4 px-4 py-2.5"><Shield size="1.5rem" className="text-accent" strokeWidth={1.7} /><p className="min-w-0 flex-1 text-[0.86rem] leading-snug text-dim"><b className="font-semibold text-white">One clip is never proof.</b> Sound, team calls and game knowledge explain a lot. Look for repeated patterns, and leave the decision to people with the full data.{!mode && <span className="text-warn"> Visuals are switched off, so ESP View shows nothing.</span>}</p><Segmented className="w-64" label="Detection Lab section" value={tab} onChange={setTab} options={{ scenarios: 'Scenarios', quiz: 'Quiz' }} /></div>
+      <div className="panel flex shrink-0 items-center gap-4 px-4 py-2.5 max-[899px]:flex-wrap"><Shield size="1.5rem" className="text-accent" strokeWidth={1.7} /><p className="min-w-0 flex-1 text-[0.86rem] leading-snug text-dim max-[899px]:min-w-52"><b className="font-semibold text-white">One clip is never proof.</b> Sound, team calls and game knowledge explain a lot. Look for repeated patterns, and leave the decision to people with the full data.{!mode && <span className="text-warn"> Visuals are switched off, so ESP View shows nothing.</span>}</p><Segmented className="w-64" label="Detection Lab section" value={tab} onChange={setTab} options={{ scenarios: 'Scenarios', quiz: 'Quiz' }} /></div>
       <div className="min-h-0 flex-1">{tab === 'scenarios' ? <Scenarios /> : <Quiz />}</div>
     </div>
   );

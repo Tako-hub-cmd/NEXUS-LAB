@@ -283,7 +283,7 @@ class Engine {
         this.pressed.add(e.code);
         if (a || e.code === 'Tab') e.preventDefault();
         if (a === 'reload' && !e.repeat) this.live?.reload();
-        if (e.code === 'Escape' && !st.locked) this.openPause();
+        if (e.code === 'Escape') { this.openPause(); return; }
       } else if (e.code === 'Escape' && st.pauseMenu) { useSim.setState({ pauseMenu: false }); this.setRunning(true); }
       if (e.repeat || !a) return;
       const section = useApp.getState().section;

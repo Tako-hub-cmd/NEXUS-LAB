@@ -128,7 +128,7 @@ function External() {
 }
 
 export default function Live() {
-  const mode = useApp((s) => s.mode), touch = useMedia('(pointer: coarse) and (max-width: 899px)');
+  const mode = useApp((s) => s.mode), touch = useMedia('(max-width: 899px)');
   if (touch) return <div className="panel relative h-full !overflow-hidden"><Viewport className="absolute inset-0"><div className="glass absolute inset-x-4 bottom-4 rounded-lg border border-white/12 p-3 text-center text-dim">Playing needs a keyboard and mouse. On this device the simulation runs as a live view.</div></Viewport></div>;
   return mode === 'internal' ? <Internal /> : <External />;
 }

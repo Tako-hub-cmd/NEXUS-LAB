@@ -1,3 +1,4 @@
+import { useMedia } from '@/ui/hooks';
 import { Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { getAt, leafAt } from '@/core/schema';
@@ -28,6 +29,7 @@ export function AutoGroup({ group, className }: { group: ItemGroup; className?: 
 
 /** Two balanced columns of groups. */
 export function GroupColumns({ tab, only, cols = 2, className }: { tab: Tab; only?: string[]; cols?: 1 | 2 | 3; className?: string }) {
+  const small = useMedia('(max-width: 899px)'); if (small) cols = 1;
   const g = CATALOG[tab].filter((x) => !only || only.includes(x.id)), out: ItemGroup[][] = Array.from({ length: cols }, () => []), h = new Array<number>(cols).fill(0);
   for (const x of g) { const i = h.indexOf(Math.min(...h)); out[i]!.push(x); h[i]! += x.items.length + 2; }
   return <div className={cx('grid items-start gap-2.5', className)} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{out.map((c, i) => <div key={i} className="grid gap-2.5">{c.map((x) => <AutoGroup key={x.id} group={x} />)}</div>)}</div>;

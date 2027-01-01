@@ -101,12 +101,17 @@ export class ScenarioWorld implements SimWorld {
   get viewerId(): string | null { return this.cam === 'pov' ? 'S-00' : null; }
   get viewer(): { pos: V3; yaw: number } { return this.bots[0] ?? { pos: this.eye, yaw: 0 }; }
 
+  /** Aim and visibility of a clip over its whole length, computed once. */
+  trackOf(clip: Clip): Track {
+    let t = this.cached.get(clip);
+    if (!t) this.cached.set(clip, (t = computeTrack(clip, this.grid)));
+    return t;
+  }
+
   load(clip: Clip): void {
     if (this.clip === clip) return;
     this.clip = clip;
-    let t = this.cached.get(clip);
-    if (!t) this.cached.set(clip, (t = computeTrack(clip, this.grid)));
-    this.track = t;
+    this.track = this.trackOf(clip);
     this.bots.length = 0;
     this.bots.push(new Bot('S-00', 'Reviewed player', 'ALPHA', 'patrol', 1), ...clip.targets.map((a, i) => new Bot(`T-0${i + 1}`, a.name, 'BRAVO', 'patrol', i + 2)));
     this.seek(0);
