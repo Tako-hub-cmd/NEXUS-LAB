@@ -21,7 +21,7 @@ export function PlayerTable({ rows, compact }: { rows: PlayerRow[]; compact?: bo
   const small = useMedia('(max-width: 899px)'); // the wide table scrolls sideways on phones
   const list = useMemo(() => [...rows].sort((a, b) => { const x = a[sort.by], y = b[sort.by]; return (x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1) * sort.dir; }), [rows, sort]);
   return (
-    <div role="table" aria-label="Players" className={cx('flex h-full min-h-0 flex-col text-[0.82rem]', small && 'min-w-[46rem]')}>
+    <div role="table" aria-label="Players" className={cx('flex h-full min-h-0 flex-col text-[0.82rem]', small && 'min-w-[58rem]')}>
       <div role="row" className="grid h-9 shrink-0 items-center gap-3 border-b border-white/8 px-4 text-[0.76rem] font-medium text-dim" style={grid}>
         {cols.map((c) => <button key={c.id} type="button" role="columnheader" aria-sort={sort.by === c.id ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} onClick={() => setSort((s) => ({ by: c.id, dir: s.by === c.id && s.dir === 1 ? -1 : 1 }))} className={cx('t-ui flex items-center gap-1 text-left transition-colors hover:text-white', sort.by === c.id && 'text-white')}>{c.label}{sort.by === c.id && (sort.dir > 0 ? <ArrowUp size="0.95em" className="text-accent" /> : <ArrowDown size="0.95em" className="text-accent" />)}</button>)}
       </div>

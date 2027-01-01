@@ -32,7 +32,7 @@ async def main():
         await m.call("click_widget", window="w", id="esp")
         await m.call("animate", window="w", widget="dist", property="value", **{"from": 10, "to": 120}, duration=.3, ease="ease_out")
         await asyncio.sleep(.7)
-        state = json.loads(await m.call("get_state"))
+        state = json.loads(await m.call("export_json"))["json"]
         await m.shot(OUT / "verify_after.png")
         esp, dist = find(state, "esp"), find(state, "dist")
         print("state", json.dumps(esp)[:300])
