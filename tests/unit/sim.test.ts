@@ -139,3 +139,26 @@ describe('range', () => {
     expect(peak(0.85)).toBeCloseTo(peak(0) * 0.15, 1);
   });
 });
+
+describe('player damage', () => {
+  const fight = (damage: boolean): { downs: number; respawns: number; lowest: number } => {
+    const d = defaultSettings(), w = new World(buildCompound(), { ...d, simulation: { ...d.simulation, playerDamage: damage } } as never);
+    for (let i = 0; i < 10; i++) w.spawnBot();
+    w.playerControlled = true;
+    const r = { downs: 0, respawns: 0, lowest: 100 };
+    for (let i = 0; i < 60 * 60; i++) {
+      // Every three seconds, stand in the open five metres in front of an enemy.
+      if (i % 180 === 0 && w.player.alive) for (const b of w.bots.filter((x) => x.alive && x.team !== w.player.team && x.behavior === 'combat')) {
+        const x = b.pos.x - Math.sin(b.yaw) * 5, z = b.pos.z - Math.cos(b.yaw) * 5;
+        if (w.grid.overlaps(x - 0.4, b.pos.y + 0.3, z - 0.4, x + 0.4, b.pos.y + 1.8, z + 0.4) || !w.grid.lineOfSight(b.pos.x, b.pos.y + 1.6, b.pos.z, x, b.pos.y + 1.6, z)) continue;
+        w.player.pos.x = x; w.player.pos.y = b.pos.y; w.player.pos.z = z; break;
+      }
+      w.step(DT, idleInput()); r.lowest = Math.min(r.lowest, w.player.health);
+      for (const e of w.events) { if (e.type === 'playerDown') r.downs++; if (e.type === 'playerRespawn') r.respawns++; }
+      w.events.length = 0;
+    }
+    return r;
+  };
+  it('bots can eliminate the player, who then returns', () => { const r = fight(true); expect(r.lowest).toBeLessThan(100); expect(r.downs).toBeGreaterThan(0); expect(r.respawns).toBeGreaterThan(0); });
+  it('the player stays unharmed when damage is off', () => { expect(fight(false)).toEqual({ downs: 0, respawns: 0, lowest: 100 }); });
+});

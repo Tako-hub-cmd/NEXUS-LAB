@@ -13,7 +13,7 @@ const FAST = { simulation: { quality: 'custom', resolution: 50, shadows: 'off', 
 const groups = {
   async play(t) {
     const { p, ok, st, wait } = t;
-    await t.open('live');
+    await t.open('live'); await t.set('simulation.playerDamage', false); // bots must not end the control checks early
     const a = await st();
     ok('8 to 12 bots are present', a.bots >= 8 && a.bots <= 12, a.bots);
     ok('all four behaviors are present', new Set(a.behaviors).size === 4, a.behaviors.join());
