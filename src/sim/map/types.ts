@@ -16,6 +16,8 @@ export interface Box {
   hidden?: boolean;
   /** Blocks movement, but not sight or bullets (chain-link fence, railings). */
   porous?: boolean;
+  /** Door leaf that is currently open: ignored by every query. */
+  open?: boolean;
 }
 
 export interface Decor {
@@ -31,6 +33,14 @@ export interface Decor {
 export interface Lamp { x: number; y: number; z: number; color: string; power: number; range: number }
 export interface Point { x: number; z: number; y?: number; yaw?: number }
 export interface Label { x: number; z: number; text: string }
+
+/** Interactive parts of a map; their collision boxes are part of `boxes`. */
+export interface Props {
+  doors: { box: Box; alongX: boolean; x: number; y: number; z: number; w: number; h: number }[];
+  vehicles: { name: string; x: number; z: number; alongX: boolean; tint: string }[];
+  stashes: Point[];
+  bases: { name: string; x: number; z: number; r: number; owner: 'ALPHA' | 'BRAVO' }[];
+}
 
 export interface MapDef {
   id: string;
@@ -48,6 +58,7 @@ export interface MapDef {
   spawns: { player: Point; ALPHA: Point[]; BRAVO: Point[] };
   /** Patrol destinations. */
   waypoints: Point[];
+  props?: Props;
   /** Posts for stationary guards. */
   posts: Point[];
   sky: { top: string; horizon: string; fog: string; sun: string; sunDir: [number, number, number]; sunPower: number; ambient: number; fogDensity: number };

@@ -1,31 +1,18 @@
 import { Cpu, Gamepad2, Info, MonitorCog, Palette, RotateCcw, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { keyName, type KeyAction } from '@/core/settings';
+import { useState } from 'react';
+import type { KeyAction } from '@/core/settings';
 import { engine } from '@/engine/Engine';
 import { useSim } from '@/engine/store';
+import { KEYS, KeyBind } from '@/features/keybinds';
 import { FrameGraph } from '@/features/shared';
 import { clearConfigs } from '@/store/configs';
 import { log } from '@/store/log';
-import { bindKey, resetSystemSettings, useSettings } from '@/store/settings';
+import { resetSystemSettings, useSettings } from '@/store/settings';
 import { toast } from '@/store/toast';
 import { Group, SColor, SSelect, SSlider, SToggle, useSetting } from '@/ui/bound';
 import { Button, Segmented, cx } from '@/ui/controls';
 import { LogoMark, Wordmark } from '@/ui/Logo';
 import { Panel } from '@/ui/Panel';
-
-const KEYS: Record<KeyAction, string> = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', sprint: 'Sprint', jump: 'Jump', crouch: 'Crouch', reload: 'Reload', menu: 'Open menu', radar: 'Toggle radar', esp: 'Toggle ESP', thirdPerson: 'Third person', mode: 'Switch interface mode' };
-
-function KeyBind({ action }: { action: KeyAction }) {
-  const code = useSettings((s) => s.settings.controls.keys[action]), [wait, setWait] = useState(false);
-  useEffect(() => {
-    if (!wait) return;
-    const f = (e: KeyboardEvent): void => { e.preventDefault(); e.stopPropagation(); setWait(false); if (e.code === 'Escape' || !e.code) return; const clash = bindKey(action, e.code); if (clash) toast(`${keyName(e.code)} was in use. “${KEYS[clash]}” now uses ${keyName(code)}.`, 'info'); };
-    const out = (): void => setWait(false);
-    window.addEventListener('keydown', f, true); window.addEventListener('pointerdown', out, true);
-    return () => { window.removeEventListener('keydown', f, true); window.removeEventListener('pointerdown', out, true); };
-  }, [wait, action, code]);
-  return <div className="flex h-9 items-center justify-between"><span className="text-[#c6ced8]">{KEYS[action]}</span><button type="button" data-capture aria-label={`${KEYS[action]}: ${keyName(code)}`} onClick={() => setWait(true)} className={cx('kbd min-w-20 transition-colors', wait && '!border-accent !text-accent')}>{wait ? 'Press a key' : keyName(code)}</button></div>;
-}
 
 function Danger({ label, text, onConfirm, icon }: { label: string; text: string; onConfirm: () => void; icon: LucideIcon }) {
   const [ask, set] = useState(false);
@@ -37,7 +24,7 @@ type T = keyof typeof TABS;
 
 function Performance() {
   const s = useSim(), [q, setQ] = useSetting<string>('simulation.quality'), monitor = useSettings((x) => x.settings.performance.monitor);
-  const rows: [string, string][] = [['Frame rate', `${s.fps} FPS`], ['Frame time', `${s.frameMs.toFixed(1)} ms`], ['Simulation step', `${s.stepMs.toFixed(2)} ms`], ['Render submission', `${s.drawMs.toFixed(2)} ms`], ['Draw calls', String(s.calls)], ['Triangles', s.triangles.toLocaleString('en-US')], ['Render resolution', s.resolution || 'No view open']];
+  const rows: [string, string][] = [['Frame rate', `${s.fps} FPS`], ['Frame time', `${s.frameMs.toFixed(1)} ms`], ['Simulation step', `${s.stepMs.toFixed(2)} ms`], ['Render submission', `${s.drawMs.toFixed(2)} ms`], ['Draw calls', String(s.calls)], ['Triangles', s.triangles.toLocaleString('en-US')], ['Render resolution', s.resolution || 'No view open'], ['Graphics interface', engine.renderer.match(/Direct3D ?\d+|D3D\d+|Vulkan|Metal|OpenGL(?: ES)?/)?.[0] ?? (engine.renderer || 'Unknown')]];
   return <><Group title="Quality preset"><Segmented className="my-2" label="Quality preset" value={q as 'low'} onChange={setQ} options={{ low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', ...(q === 'custom' && { custom: 'Custom' }) } as Record<'low', string>} /><p className="pb-1 text-[0.78rem] text-mute">Presets set shadows, resolution and draw distance. Changing one of them switches to Custom.</p></Group><Group title="Monitoring"><SToggle path="performance.showFps" label="Show FPS" /><SToggle path="performance.monitor" label="Performance Monitor" />{monitor && <><FrameGraph className="mt-2 h-20 w-full" /><dl className="mt-2 divide-y divide-white/5">{rows.map(([k, v]) => <div key={k} className="flex justify-between py-1.5"><dt className="text-dim">{k}</dt><dd className="num text-[0.8rem]">{v}</dd></div>)}</dl></>}</Group></>;
 }
 

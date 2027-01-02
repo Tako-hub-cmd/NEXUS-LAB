@@ -2,7 +2,7 @@ import type { StaticGrid } from './map/StaticGrid';
 
 export const BODY_RADIUS = 0.3;
 const STEP_UP = 0.46;
-const GRAVITY = 15;
+export const GRAVITY = 15;
 const SKIN = 0.001;
 
 export interface Body {
@@ -10,6 +10,8 @@ export interface Body {
   vel: { x: number; y: number; z: number };
   height: number;
   grounded: boolean;
+  /** Highest ledge the body walks onto; defaults to a stair step. */
+  stepUp?: number;
 }
 
 const blocked = (g: StaticGrid, x: number, y: number, z: number, h: number): boolean =>
@@ -30,7 +32,7 @@ function slide(g: StaticGrid, b: Body, axis: 'x' | 'z', delta: number): void {
     g.query(nx - BODY_RADIUS, p.y + SKIN, nz - BODY_RADIUS, nx + BODY_RADIUS, p.y + b.height, nz + BODY_RADIUS, (box) => {
       if (box.y1 > top) top = box.y1;
     });
-    if (top - p.y <= STEP_UP && !blocked(g, nx, top, nz, b.height)) {
+    if (top - p.y <= (b.stepUp ?? STEP_UP) && !blocked(g, nx, top, nz, b.height)) {
       p[axis] += delta;
       p.y = top;
       return;

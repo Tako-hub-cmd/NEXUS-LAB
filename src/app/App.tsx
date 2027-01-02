@@ -13,18 +13,9 @@ import Settings from '@/sections/Settings';
 import Visuals from '@/sections/Visuals';
 import { useApp, type Section } from '@/store/app';
 import { log } from '@/store/log';
-import { useSettings } from '@/store/settings';
 import { useMedia } from '@/ui/hooks';
+import { useTheme } from './theme';
 import { BootScreen, BottomBar, ExitScreen, Sidebar, Toasts, TopBar } from './Shell';
-
-function useTheme(): void {
-  const ui = useSettings((s) => s.settings.interface);
-  useEffect(() => {
-    const r = document.documentElement;
-    r.dataset.theme = ui.theme; r.dataset.motion = ui.motion;
-    r.style.setProperty('--accent', ui.accent); r.style.setProperty('--ui-scale', String(ui.scale / 100)); r.style.setProperty('--panel-a', `${ui.opacity}%`);
-  }, [ui]);
-}
 
 const PAGES: Record<Section, ComponentType> = { dashboard: Dashboard, live: Live, visuals: Visuals, radar: RadarPage, aim: AimLab, players: Players, configs: Configs, detection: Detection, settings: Settings };
 

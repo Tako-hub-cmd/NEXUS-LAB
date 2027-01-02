@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-internal
 *.log
 .DS_Store
 tests/e2e/output

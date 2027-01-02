@@ -37,6 +37,10 @@ export const profileSchema = {
       maxDistance: num(120, 10, 150, 5, 'm'),
       decimals: num(0, 0, 2, 1),
     },
+    weapon: bool(false),
+    /** Keep the overlay out of the capture feed shown under System. */
+    hideFromCapture: bool(true),
+    featureList: bool(true),
     name: {
       enabled: bool(true),
       showName: bool(true),
@@ -85,6 +89,13 @@ export const profileSchema = {
       visibleOnly: bool(true),
       switchDelay: num(250, 0, 1000, 25, 'ms'),
       highlight: bool(true),
+      prediction: bool(true),
+    },
+    silent: {
+      enabled: bool(false),
+      fov: num(6, 1, 30, 0.5, '°'),
+      hitChance: num(100, 5, 100, 5, '%'),
+      visibleOnly: bool(true),
     },
     trigger: {
       enabled: bool(false),
@@ -94,7 +105,59 @@ export const profileSchema = {
       mode: oneOf('normal', { normal: 'Normal recoil', compensated: 'Compensated' }),
       amount: num(85, 10, 100, 5, '%'),
       noSpread: bool(false),
+      noSway: bool(false),
     },
+    damage: {
+      multiplier: num(1, 1, 5, 0.5, 'x'),
+      instantHit: bool(false),
+    },
+  },
+  entities: {
+    enabled: bool(false),
+    infected: bool(true),
+    animals: bool(true),
+    vehicles: bool(true),
+    containers: bool(true),
+    items: bool(true),
+    doors: bool(false),
+    stashes: bool(true),
+    bases: bool(true),
+    contents: bool(true),
+    value: bool(true),
+    radar: bool(true),
+    maxDistance: num(60, 10, 150, 5, 'm'),
+    textSize: num(11, 8, 18, 1, 'px'),
+  },
+  loot: {
+    weapons: bool(true),
+    ammo: bool(true),
+    medical: bool(true),
+    food: bool(true),
+    tools: bool(true),
+    valuables: bool(true),
+    minValue: num(0, 0, 1000, 25, ' cr'),
+  },
+  movement: {
+    speed: bool(false),
+    speedFactor: num(1.5, 1.1, 5, 0.1, 'x'),
+    noclip: bool(false),
+    fly: bool(false),
+    flySpeed: num(8, 2, 30, 1, 'm/s'),
+    stamina: bool(false),
+    climb: bool(false),
+    noFall: bool(false),
+  },
+  interact: {
+    extended: bool(false),
+    reach: num(8, 3, 30, 1, 'm'),
+    throughWalls: bool(false),
+    instant: bool(false),
+    pullRadius: num(20, 5, 60, 5, 'm'),
+  },
+  world: {
+    time: oneOf('server', { server: 'Server time', dawn: 'Dawn', noon: 'Noon', dusk: 'Dusk', night: 'Night' }),
+    weather: oneOf('server', { server: 'Server weather', clear: 'Clear', fog: 'Fog', rain: 'Rain' }),
+    adminAlert: bool(true),
   },
 };
 
@@ -121,6 +184,11 @@ export const systemSchema = {
     playerDamage: bool(true),
     respawn: bool(true),
     volume: num(35, 0, 100, 5, '%'),
+    ballistics: bool(true),
+  },
+  server: {
+    mode: oneOf('log', { trust: 'Trust client', log: 'Log only', enforce: 'Enforce' }),
+    relevance: num(150, 15, 150, 5, 'm'),
   },
   controls: {
     sensitivity: num(1, 0.1, 4, 0.05),
@@ -140,6 +208,10 @@ export const systemSchema = {
       esp: key('F3'),
       thirdPerson: key('KeyV'),
       mode: key('KeyM'),
+      interact: key('KeyF'),
+      noclip: key('KeyN'),
+      aimbot: key('F4'),
+      panic: key('End'),
     },
   },
   performance: {
@@ -161,7 +233,7 @@ export type KeyAction = keyof Settings['controls']['keys'];
 export const defaultSettings = (): Settings => defaultsOf(settingsSchema);
 export const defaultProfile = (): Profile => defaultsOf(profileSchema);
 
-export const profileOf = (s: Settings): Profile => ({ visuals: s.visuals, radar: s.radar, aim: s.aim });
+export const profileOf = (s: Settings): Profile => ({ visuals: s.visuals, radar: s.radar, aim: s.aim, entities: s.entities, loot: s.loot, movement: s.movement, interact: s.interact, world: s.world });
 
 type Quality = Exclude<Settings['simulation']['quality'], 'custom'>;
 export const QUALITY_PRESETS: Record<Quality, Pick<Settings['simulation'], 'shadows' | 'resolution' | 'drawDistance'>> = {

@@ -6,18 +6,21 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { BONE_NAMES, Rig, type BoneName } from '@/sim/Rig';
 import type { Team } from '@/sim/world/types';
 
+export type Look = Team | 'INFECTED';
+
 interface Part { bone: BoneName; g: BufferGeometry; at?: [number, number, number]; rot?: [number, number, number]; scale?: [number, number, number]; c: string }
 
-const PALETTE: Record<Team, { cloth: string; vest: string; gear: string; band: string }> = {
+const PALETTE: Record<Look, { cloth: string; vest: string; gear: string; band: string }> = {
   ALPHA: { cloth: '#3b4754', vest: '#222b35', gear: '#171d23', band: '#3f7fb5' },
   BRAVO: { cloth: '#514c3c', vest: '#2f2d23', gear: '#1d1b16', band: '#a33a3a' },
+  INFECTED: { cloth: '#5a5550', vest: '#4a3f3a', gear: '#3a332e', band: '#5a5550' },
 };
 const cap = (r: number, l: number): BufferGeometry => new CapsuleGeometry(r, l, 4, 10);
 const box = (w: number, h: number, d: number): BufferGeometry => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.3);
 const GUN = '#16181a';
 
-function parts(team: Team): Part[] {
-  const { cloth, vest, gear, band } = PALETTE[team], skin = '#a98467';
+function parts(team: Look): Part[] {
+  const { cloth, vest, gear, band } = PALETTE[team], skin = team === 'INFECTED' ? '#8d9a80' : '#a98467';
   const out: Part[] = [
     { bone: 'hips', g: cap(0.125, 0.1), at: [0, 0.0, 0], rot: [0, 0, Math.PI / 2], c: cloth }, { bone: 'hips', g: box(0.31, 0.2, 0.22), at: [0, 0.04, 0], c: cloth },
     { bone: 'hips', g: box(0.335, 0.06, 0.245), at: [0, 0.1, 0], c: gear },
@@ -52,13 +55,14 @@ function parts(team: Team): Part[] {
       { bone: `${s}Foot`, g: box(0.1, 0.085, 0.27), at: [0, -0.03, -0.05], c: gear },
     );
   }
-  return out;
+  // Infected carry no equipment.
+  return team === 'INFECTED' ? out.filter((p) => p.bone !== 'weapon' && !(p.bone === 'head' && p.c !== skin) && !(p.bone === 'chest' && p.c !== cloth)) : out;
 }
 
-const geometries = new Map<Team, BufferGeometry>();
+const geometries = new Map<Look, BufferGeometry>();
 
 /** One merged, rigidly skinned geometry per team, so each character is a single draw call. */
-function geometry(team: Team): BufferGeometry {
+function geometry(team: Look): BufferGeometry {
   const have = geometries.get(team);
   if (have) return have;
   const pos: number[] = [], nor: number[] = [], col: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [];
@@ -95,7 +99,7 @@ export class CharacterMesh {
   private readonly ambient = { value: 1 };
   private readonly skeleton: Skeleton;
 
-  constructor(private readonly rig: Rig, readonly team: Team) {
+  constructor(private readonly rig: Rig, readonly team: Look) {
     const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.02 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uAmbient = this.ambient;

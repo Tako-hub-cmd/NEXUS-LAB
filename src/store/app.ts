@@ -14,6 +14,11 @@ interface AppState {
   /** Entity highlighted in the 3D view, on the radar and in the player table. */
   selectedId: string | null;
   radarExpanded: boolean;
+  /** Last page of the internal menu. */
+  menuPage: { tab: string; sub: Record<string, string> };
+  captureFeed: boolean;
+  /** Internal menu without the rest of the platform. */
+  standalone: boolean;
 }
 
 const isSection = (v: string): v is Section => (SECTIONS as readonly string[]).includes(v);
@@ -28,15 +33,19 @@ export const useApp = create<AppState>(() => ({
   menuOpen: true,
   selectedId: null,
   radarExpanded: false,
+  menuPage: { tab: 'visuals', sub: {} },
+  captureFeed: false,
+  standalone: false,
 }));
 
 export function navigate(section: Section): void {
+  if (useApp.getState().standalone) return;
   if (typeof location !== 'undefined' && location.hash !== `#/${section}`) location.hash = `/${section}`;
   useApp.setState({ section });
 }
 
 export function setMode(mode: Mode): void {
-  if (useApp.getState().mode === mode) return;
+  if (useApp.getState().mode === mode || useApp.getState().standalone) return;
   useApp.setState({ mode });
   writeJson('mode.v1', mode);
   log('system', `Switched to ${mode} mode`);

@@ -7,7 +7,7 @@ export type WorldId = 'compound' | 'range' | 'studio';
 
 export interface PlayerRow {
   id: string; name: string; team: Team; health: number; alive: boolean; distance: number; vis: VisState; los: boolean;
-  behavior: Behavior; action: string; x: number; y: number; z: number;
+  behavior: Behavior; action: string; weapon: string; /** Inside the relevance range of the server. */ known: boolean; x: number; y: number; z: number;
 }
 export interface KillEntry { id: number; at: number; killer: string; victim: string; killerTeam: Team; victimTeam: Team; head: boolean }
 

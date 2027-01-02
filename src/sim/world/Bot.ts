@@ -5,7 +5,12 @@ import type { Behavior, Team, V3, VisState } from './types';
 
 export const CALLSIGNS = ['Kestrel', 'Vektor', 'Halden', 'Brandt', 'Corso', 'Mirek', 'Osprey', 'Dragan', 'Lennox', 'Tarn', 'Sable', 'Ivo', 'Renko', 'Falk', 'Castor', 'Nyx', 'Jarek', 'Volk', 'Eskil', 'Maro'];
 
+const WEAPONS = ['NX-4 Carbine', 'KR-12 Rifle', 'MP-9 Compact', 'SR-7 Marksman', 'PD-5 Pistol'];
+
 export class Bot implements Body {
+  readonly weapon: string;
+  /** The client has received this player's state. */
+  replicated = true;
   readonly pos: V3 = { x: 0, y: 0, z: 0 };
   readonly vel: V3 = { x: 0, y: 0, z: 0 };
   readonly rig: Rig;
@@ -41,6 +46,7 @@ export class Bot implements Body {
 
   constructor(readonly id: string, public name: string, public team: Team, public behavior: Behavior, seed: number) {
     this.rig = new Rig(seed);
+    this.weapon = WEAPONS[(seed * 7) % WEAPONS.length]!;
   }
 
   get eye(): V3 { return this.rig.joints.head; }

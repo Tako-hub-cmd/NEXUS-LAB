@@ -50,7 +50,7 @@ export class StaticGrid {
           if (this.stamp[i] === tick) continue;
           this.stamp[i] = tick;
           const b = this.boxes[i]!;
-          if (b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0 && b.z0 < z1 && b.z1 > z0 && fn(b)) return;
+          if (!b.open && b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0 && b.z0 < z1 && b.z1 > z0 && fn(b)) return;
         }
   }
 
@@ -95,7 +95,7 @@ export class StaticGrid {
           if (this.stamp[i] === tick) continue;
           this.stamp[i] = tick;
           const b = this.boxes[i]!;
-          if (b.porous) continue;
+          if (b.porous || b.open) continue;
           const ax = (b.x0 - ox) * ix, bx = (b.x1 - ox) * ix;
           const ay = (b.y0 - oy) * iy, by = (b.y1 - oy) * iy;
           const az = (b.z0 - oz) * iz, bz = (b.z1 - oz) * iz;

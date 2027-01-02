@@ -1,5 +1,5 @@
 import { AdditiveBlending, BoxGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, Sprite, SpriteMaterial, Vector3 } from 'three';
-import type { SimEvent } from '@/sim/world/types';
+import type { SimEvent, V3 } from '@/sim/world/types';
 import { radialTexture } from './textures';
 
 interface Timed { left: number; life: number }
@@ -39,6 +39,7 @@ export class Effects {
   }
 
   handle(e: SimEvent, fromPlayer: boolean, muzzle: Vector3 | null): void {
+    if (e.type === 'impact') { this.impact(e.at, e.normal, e.flesh); return; }
     if (e.type !== 'shot') return;
     const a = fromPlayer && muzzle ? muzzle : new Vector3(e.from.x, e.from.y, e.from.z), b = new Vector3(e.to.x, e.to.y, e.to.z), d = a.distanceTo(b);
     if (d > 1.5) {
@@ -51,13 +52,18 @@ export class Effects {
       f.left = f.life; f.s.visible = true; f.s.position.copy(a); f.s.scale.setScalar(0.45 + Math.random() * 0.25);
     }
     this.light.position.copy(a); this.light.intensity = 9;
-    if (e.normal) {
-      const n = new Vector3(e.normal.x, e.normal.y, e.normal.z);
+    this.impact(e.to, e.normal, e.flesh);
+  }
+
+  private impact(at: V3, normal: V3 | null, flesh: boolean): void {
+    const b = new Vector3(at.x, at.y, at.z);
+    if (normal) {
+      const n = new Vector3(normal.x, normal.y, normal.z);
       const i = this.decalAt++ % 96;
       this.decals.setMatrixAt(i, new Matrix4().compose(b.clone().addScaledVector(n, 0.006), new Quaternion().setFromUnitVectors(Z, n), new Vector3(1, 1, 1)));
       this.decals.count = Math.max(this.decals.count, i + 1); this.decals.instanceMatrix.needsUpdate = true;
       for (let k = 0; k < 2; k++) this.puff(b, n, '#a39c90', 0.7, 0.16);
-    } else if (e.flesh) this.puff(b, new Vector3(0, 0.4, 0), '#7c2426', 0.35, 0.12);
+    } else if (flesh) this.puff(b, new Vector3(0, 0.4, 0), '#7c2426', 0.35, 0.12);
   }
 
   private puff(at: Vector3, n: Vector3, color: string, life: number, size: number): void {

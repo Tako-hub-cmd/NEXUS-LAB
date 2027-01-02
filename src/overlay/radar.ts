@@ -1,14 +1,16 @@
-import type { RadarSettings, Visuals } from '@/core/settings';
+import type { RadarSettings, Settings, Visuals } from '@/core/settings';
 import { clamp } from '@/sim/math';
 import type { MapDef } from '@/sim/map/types';
 import type { SimWorld } from '@/sim/world/types';
+import { World } from '@/sim/world/World';
+import { entityColor, entityPasses } from './entities';
 import { baseColor, rgba } from './esp';
 
 const plans = new WeakMap<MapDef, HTMLCanvasElement>();
 const PPM = 8;
 
 /** Floor plan rendered once from the real collision boxes. */
-function plan(m: MapDef): HTMLCanvasElement {
+export function plan(m: MapDef): HTMLCanvasElement {
   let c = plans.get(m);
   if (c) return c;
   c = document.createElement('canvas');
@@ -27,7 +29,7 @@ function plan(m: MapDef): HTMLCanvasElement {
   return c;
 }
 
-export interface RadarOptions { selectedId: string | null; time: number; accent: string; round?: boolean; compass?: boolean }
+export interface RadarOptions { selectedId: string | null; time: number; accent: string; round?: boolean; compass?: boolean; lists?: Pick<Settings, 'entities' | 'loot'> }
 
 /** Top-down view from real coordinates. The local player is always in the centre. */
 export function drawRadar(c: CanvasRenderingContext2D, w: number, h: number, world: SimWorld, r: RadarSettings, v: Visuals, o: RadarOptions): void {
@@ -59,8 +61,16 @@ export function drawRadar(c: CanvasRenderingContext2D, w: number, h: number, wor
     c.fillStyle = g; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R * 0.8, head - 0.78, head + 0.78); c.fill();
   }
   c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (o.lists?.entities.enabled && o.lists.entities.radar && world instanceof World) for (const e of world.entities.list) {
+    if (!entityPasses(e, o.lists)) continue;
+    const dx = e.pos.x - me.pos.x, dz = e.pos.z - me.pos.z, x = cx + (dx * cos - dz * sin) * k, y = cy + (dx * sin + dz * cos) * k, s = e.kind === 'item' || e.kind === 'door' ? 1.9 : 3;
+    c.fillStyle = entityColor(e);
+    if (e.kind === 'base') { c.globalAlpha = 0.16; c.beginPath(); c.arc(x, y, e.radius * k, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = c.fillStyle; c.lineWidth = 1; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); }
+    else if (e.life) { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
+    else { c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y); c.lineTo(x, y + s); c.lineTo(x - s, y); c.fill(); }
+  }
   for (const b of world.bots) {
-    if (b.id === world.viewerId || !b.alive || (b.team === world.viewerTeam && !r.friendlies)) continue;
+    if (b.id === world.viewerId || !b.alive || !b.replicated || (b.team === world.viewerTeam && !r.friendlies)) continue;
     const dx = b.pos.x - me.pos.x, dz = b.pos.z - me.pos.z;
     let x = (dx * cos - dz * sin) * k, y = (dx * sin + dz * cos) * k, out = false;
     const lim = o.round ? R - 7 : Math.min(w, h) / 2 - 8, d = o.round ? Math.hypot(x, y) : Math.max(Math.abs(x) * (h / Math.max(w, h)), Math.abs(y) * (w / Math.max(w, h)));

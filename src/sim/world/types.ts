@@ -21,6 +21,11 @@ export type SimEvent =
   | { type: 'shot'; by: string; from: V3; to: V3; normal: V3 | null; flesh: boolean }
   | { type: 'hit'; id: string; part: HitPart; killed: boolean }
   | { type: 'kill'; victim: string; killer: string; head: boolean }
+  | { type: 'impact'; at: V3; normal: V3 | null; flesh: boolean }
+  | { type: 'creatureDown'; name: string }
+  | { type: 'pickup'; name: string; qty: number; value: number }
+  | { type: 'rejected'; text: string }
+  | { type: 'correction' }
   | { type: 'hurt' }
   | { type: 'reload' }
   | { type: 'playerDown'; killer: string }

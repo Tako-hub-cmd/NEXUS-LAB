@@ -2,6 +2,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, Vector3, WebGLRenderer } from 'thr
 import type { KeyAction, Settings } from '@/core/settings';
 import { baseColor, drawAim, drawCrosshair, drawEsp, passes } from '@/overlay/esp';
 import { Projector } from '@/overlay/project';
+import { drawAdmin, drawEntities, drawSilent } from '@/overlay/entities';
 import { WeaponView } from '@/render/WeaponView';
 import { WorldView } from '@/render/WorldView';
 import { buildCompound } from '@/sim/map/compound';
@@ -14,7 +15,10 @@ import { PLAYER_ID, World } from '@/sim/world/World';
 import { setMenuOpen, setMode, useApp } from '@/store/app';
 import { log } from '@/store/log';
 import { getSettings, setSetting, toggleSetting, useSettings } from '@/store/settings';
+import { panic } from '@/store/panic';
 import { Sound } from './audio';
+import { publish, notice } from './game';
+import { Hooks } from './hooks';
 import { useSim, type PlayerRow, type WorldId } from './store';
 
 export interface AttachOptions {
@@ -39,6 +43,9 @@ class Engine {
   readonly canvas = document.createElement('canvas');
   readonly overlay = document.createElement('canvas');
   readonly sound = new Sound();
+  readonly hooks = new Hooks();
+  /** Graphics interface reported by the browser. */
+  renderer = '';
   /** Frame times of the last seconds in milliseconds, newest last. */
   readonly history = new Float32Array(240);
   private gl!: WebGLRenderer;
@@ -82,6 +89,8 @@ class Engine {
     };
     await step('Creating graphics context', 0.04);
     this.gl = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    const dbg = this.gl.getContext().getExtension('WEBGL_debug_renderer_info');
+    this.renderer = dbg ? String(this.gl.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'Hidden by the browser';
     this.gl.toneMapping = ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1.3;
     this.gl.shadowMap.enabled = true;
@@ -98,6 +107,7 @@ class Engine {
     await this.gl.compileAsync(c.view.scene, c.view.camera);
     this.weapon.setEnvironment(c.view.scene.environment, 0.8);
     await this.backdrop(c.view);
+    this.bindHooks();
     this.bindInput();
     useSettings.subscribe((s, p) => this.onSettings(s.settings, p.settings));
     this.onSettings(getSettings());
@@ -105,6 +115,20 @@ class Engine {
     log('system', 'NEXUS LAB initialized');
     log('simulation', `Simulation started on ${c.world.map.name}`);
     requestAnimationFrame(this.frame);
+  }
+
+  private bindHooks(): void {
+    const w = (): World => this.compound, h = this.hooks;
+    h.register('World', 'step', 'Simulation tick', w);
+    h.register('World', 'view', 'Camera matrix source', w);
+    h.register('World', 'firePlayer', 'Shot creation', w);
+    h.register('World', 'findFocus', 'Interaction lookup', w);
+    h.register('Player', 'move', 'Movement input', () => w().player);
+    h.register('Entities', 'step', 'Entity update', () => w().entities);
+    h.register('StaticGrid', 'raycast', 'Ray query', () => w().grid);
+    h.register('ServerSim', 'check', 'Server validation', () => w().server);
+    h.register('NetTap', 'step', 'Packet layer', () => w().net);
+    h.register('WorldView', 'sync', 'Scene update', () => this.worlds.get('compound')!.view);
   }
 
   /** Renders one still of the map, used as the blurred background of the interface. */
@@ -143,6 +167,7 @@ class Engine {
         }
         const view = await WorldView.create(world, this.gl, progress);
         view.applySettings(s.simulation);
+        if (id === 'compound') view.applyWorld(s.world);
         this.worlds.set(id, { world, view });
       })();
       this.pending.set(id, p);
@@ -268,7 +293,8 @@ class Engine {
   }
 
   toggleMenu(): void {
-    const open = !useApp.getState().menuOpen;
+    const paused = useSim.getState().pauseMenu, open = paused || !useApp.getState().menuOpen;
+    if (paused) this.setRunning(true); // also closes the pause menu, which would cover the menu
     setMenuOpen(open);
     if (useApp.getState().section !== 'live' || useApp.getState().mode !== 'internal') return;
     if (open) this.release(); else this.control();
@@ -283,12 +309,16 @@ class Engine {
         this.pressed.add(e.code);
         if (a || e.code === 'Tab') e.preventDefault();
         if (a === 'reload' && !e.repeat) this.live?.reload();
+        if (a === 'interact' && !e.repeat) this.live?.startUse();
+        if (a === 'noclip' && !e.repeat) toggleSetting('movement.noclip');
         if (e.code === 'Escape') { this.openPause(); return; }
       } else if (e.code === 'Escape' && st.pauseMenu) { useSim.setState({ pauseMenu: false }); this.setRunning(true); }
       if (e.repeat || !a) return;
       const section = useApp.getState().section;
       if (a === 'menu' && section === 'live') { e.preventDefault(); this.toggleMenu(); }
       else if (a === 'radar') { e.preventDefault(); toggleSetting('radar.enabled'); }
+      else if (a === 'aimbot') { e.preventDefault(); toggleSetting('aim.assist.enabled'); }
+      else if (a === 'panic') { e.preventDefault(); if (panic() && section === 'live' && useApp.getState().mode === 'internal') this.control(); }
       else if (a === 'esp') { e.preventDefault(); toggleSetting('visuals.enabled'); }
       else if (a === 'thirdPerson' && st.controlled) toggleSetting('simulation.thirdPerson');
       else if (a === 'mode' && section === 'live') { this.release(); setMode(useApp.getState().mode === 'internal' ? 'external' : 'internal'); }
@@ -336,8 +366,9 @@ class Engine {
   private onSettings(s: Settings, p?: Settings): void {
     this.sound.volume = s.simulation.volume / 100;
     for (const { world, view } of this.worlds.values()) {
-      if (world instanceof World) { world.settings = s.simulation; world.aimSettings = s.aim; world.fov = verticalFov(s.simulation.fov); }
+      if (world instanceof World) { world.apply(s); world.fov = verticalFov(s.simulation.fov); }
       if (s.simulation !== p?.simulation) view.applySettings(s.simulation);
+      if (s.world !== p?.world && world.map.id === 'compound') view.applyWorld(s.world);
     }
     if (s.simulation !== p?.simulation) this.size = '';
     const w = this.compound;
@@ -400,6 +431,10 @@ class Engine {
       } else if (e.type === 'hit') { this.hitAt = this.clock; this.hitKill = e.killed; this.sound.hit(e.part === 'head'); }
       else if (e.type === 'hurt') { this.hurtAt = this.clock; this.sound.hurt(); }
       else if (e.type === 'reload') this.sound.reload();
+      else if (e.type === 'pickup') notice(`${e.name}${e.qty > 1 ? ` x${e.qty}` : ''}`, 'loot', `${e.value} cr`);
+      else if (e.type === 'rejected') notice(e.text, 'server');
+      else if (e.type === 'correction') notice('Server corrected your position', 'server');
+      else if (e.type === 'creatureDown') notice(`${e.name} eliminated`, 'info');
       else if (e.type === 'kill' && world instanceof World) {
         const v = world.bot(e.victim), k = world.bot(e.killer), me = e.killer === PLAYER_ID;
         if (v) {
@@ -407,7 +442,7 @@ class Engine {
           useSim.setState((s) => ({ kills: [...s.kills.slice(-4), entry] }));
           log('combat', `${entry.killer} eliminated ${v.name}${e.head ? ' (headshot)' : ''}`);
         }
-      } else if (e.type === 'playerDown' && world instanceof World) log('combat', `Operator was eliminated by ${world.bot(e.killer)?.name ?? 'unknown'}`);
+      } else if (e.type === 'playerDown' && world instanceof World) log('combat', `Operator was eliminated by ${world.bot(e.killer)?.name ?? (e.killer ? 'an infected' : 'a fall')}`);
     }
     world.events.length = 0;
   }
@@ -433,6 +468,7 @@ class Engine {
       silhouette: (id) => { const b = world.bots.find((x) => x.id === id); return esp && v.enabled && v.visibility.silhouette && b && passes(b, v, world.viewerTeam) ? baseColor(b, v, world.viewerTeam) : null; },
     });
     const gl = this.gl;
+    gl.toneMappingExposure = view.exposure;
     gl.info.reset();
     gl.clear();
     gl.render(view.scene, view.camera);
@@ -446,6 +482,11 @@ class Engine {
     c.clearRect(0, 0, w, h);
     const p = this.projector.set(look, w, h), k = Math.max(0.8, Math.min(1.15, h / 720));
     if (esp) drawEsp(c, p, world, v, { selectedId, time: this.clock, k });
+    if (live && esp) {
+      if (s.entities.enabled) drawEntities(c, p, live, s, k);
+      if (s.world.adminAlert) drawAdmin(c, p, live, k);
+      drawSilent(c, p, live, s.aim, s.interface.accent);
+    }
     if (live) drawAim(c, p, world, s.aim, s.interface.accent);
     if (this.opts.crosshair !== false && v.crosshair.enabled && (!live || (live.player.alive && (live.player.weapon.ads < 0.6 || third))))
       drawCrosshair(c, w, h, v.crosshair, live ? (Math.tan(live.player.weapon.spread(live.player.speed)) * p.focal * (s.aim.recoil.noSpread ? 0 : 0.5)) : 0, k);
@@ -464,9 +505,10 @@ class Engine {
   snapshot(): void {
     const cur = this.current;
     if (!cur) return;
+    publish(cur.world instanceof World ? cur.world : this.compound, this.clock);
     const { world } = cur, live = world instanceof World ? world : null, pl = live?.player;
     const rows = (this.active === 'compound' ? this.compound : world).bots.map((b): PlayerRow => ({
-      id: b.id, name: b.name, team: b.team, health: b.health, alive: b.alive, distance: b.vis.distance, vis: b.vis.state, los: b.vis.los, behavior: b.behavior, action: b.action,
+      id: b.id, name: b.name, team: b.team, health: b.health, alive: b.alive, distance: b.vis.distance, vis: b.vis.state, los: b.vis.los, behavior: b.behavior, action: b.action, weapon: b.weapon, known: b.replicated,
       x: b.pos.x, y: b.pos.y, z: b.pos.z,
     }));
     useSim.setState({

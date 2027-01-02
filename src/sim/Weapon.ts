@@ -1,6 +1,6 @@
 import { DEG, damp } from './math';
 
-export const WEAPON = { name: 'NX-4 Carbine', rpm: 720, magazine: 30, reserve: 150, reload: 2.1, damage: 27, range: 220 };
+export const WEAPON = { name: 'NX-4 Carbine', rpm: 720, magazine: 30, reserve: 150, reload: 2.1, damage: 27, range: 220, velocity: 380 };
 export const DAMAGE_MULT = { head: 4, body: 1, limb: 0.65 } as const;
 
 /** Deterministic spray pattern in degrees for the n-th shot of a burst. */

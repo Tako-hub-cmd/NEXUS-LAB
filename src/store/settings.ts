@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getAt, parse, setAt, type ValueAt } from '@/core/schema';
 import {
-  QUALITY_KEYS, QUALITY_PRESETS, defaultSettings, settingsSchema,
+  QUALITY_KEYS, QUALITY_PRESETS, defaultSettings, profileOf, settingsSchema,
   type KeyAction, type Profile, type SettingPath, type Settings,
 } from '@/core/settings';
 import { debounce, readJson, writeJson } from '@/core/storage';
@@ -53,7 +53,7 @@ export const applyProfile = (p: Profile): void => useSettings.setState((s) => ({
 export function resetSystemSettings(): void {
   const d = defaultSettings();
   useSettings.setState((s) => ({
-    settings: { ...d, visuals: s.settings.visuals, radar: s.settings.radar, aim: s.settings.aim },
+    settings: { ...d, ...profileOf(s.settings) },
   }));
 }
 

@@ -24,7 +24,7 @@ export const GameIcon = Gamepad2;
 export function RadarCanvas({ round, className }: { round?: boolean; className?: string }) {
   const paint = useCallback<Paint>((c, w, h, world, time) => {
     const s = getSettings();
-    drawRadar(c, w, h, world, s.radar, s.visuals, { selectedId: useApp.getState().selectedId, time, accent: s.interface.accent, round, compass: round });
+    drawRadar(c, w, h, world, s.radar, s.visuals, { selectedId: useApp.getState().selectedId, time, accent: s.interface.accent, round, compass: round, lists: s });
   }, [round]);
   return <LiveCanvas paint={paint} className={className} label="Radar" />;
 }

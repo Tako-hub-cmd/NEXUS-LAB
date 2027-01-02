@@ -12,7 +12,7 @@ export function FloatingWindow({ id, title, icon: Icon, initial, min = { w: 260,
   id: string; title: ReactNode; icon?: LucideIcon; initial: (w: number, h: number) => Rect; min?: { w: number; h: number }; children: ReactNode; onClose?: () => void; onMinimize?: () => void;
   chrome?: 'overlay' | 'desktop' | 'bare'; hidden?: boolean; body?: string; actions?: ReactNode; resizable?: boolean;
 }) {
-  const el = useRef<HTMLDivElement>(null), [r, set] = useState<Rect | null>(null), [z, setZ] = useState(() => ++top), [active, setActive] = useState(false), cur = useRef<Rect | null>(null);
+  const el = useRef<HTMLDivElement>(null), [r, set] = useState<Rect | null>(null), [z, setZ] = useState(() => chrome === 'overlay' && id !== 'menu' ? 10 : ++top) /* small overlay windows open behind the menu */, [active, setActive] = useState(false), cur = useRef<Rect | null>(null);
   cur.current = r;
   const fit = (q: Rect): Rect => {
     const p = el.current!.parentElement!, W = p.clientWidth, H = p.clientHeight, w = clamp(q.w, Math.min(min.w, W), W), h = clamp(q.h, Math.min(min.h, H), H);

@@ -13,11 +13,13 @@ export interface AimState {
   point: V3;
   active: boolean;
   lockedFor: number;
+  /** Target of the last redirected shot. */
+  silentId: string | null;
   trigger: { state: 'off' | 'idle' | 'detected' | 'fired'; targetId: string | null; progress: number; log: TriggerEvent[] };
 }
 
 export const createAimState = (): AimState => ({
-  targetId: null, error: 0, point: { x: 0, y: 0, z: 0 }, active: false, lockedFor: 0,
+  targetId: null, error: 0, point: { x: 0, y: 0, z: 0 }, active: false, lockedFor: 0, silentId: null,
   trigger: { state: 'off', targetId: null, progress: 0, log: [] },
 });
 
@@ -37,10 +39,16 @@ export function angleTo(eye: V3, yaw: number, pitch: number, p: V3): { dy: numbe
   return { dy: y, dp: q, deg: Math.acos(clamp(dot, -1, 1)) / DEG };
 }
 
+/** Shifts a point to where the target will be when the bullet arrives. */
+export function leadPoint(b: Bot, eye: V3, speed: number, p: V3): void {
+  const t = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) / speed;
+  p.x += b.vel.x * t; p.z += b.vel.z * t;
+}
+
 /** Maps the 1..100 strength slider to a correction rate per second. */
 export const assistRate = (strength: number): number => 0.5 + 21.5 * (strength / 100) ** 1.7;
 
-interface AssistContext { bots: readonly Bot[]; team: Team; eye: V3; yaw: number; pitch: number; firing: boolean; ads: boolean; only?: string }
+interface AssistContext { bots: readonly Bot[]; team: Team; eye: V3; yaw: number; pitch: number; firing: boolean; ads: boolean; only?: string; /** 0 for immediate hits. */ bulletSpeed?: number }
 
 const tmp: V3 = { x: 0, y: 0, z: 0 };
 
@@ -55,7 +63,7 @@ export function stepAssist(s: AimState, cfg: AimSettings['assist'], ctx: AssistC
   s.lockedFor += dt * 1000;
   let best: Bot | null = null, score = Infinity, current: Bot | null = null;
   for (const b of ctx.bots) {
-    if (!b.alive || b.team === ctx.team || (ctx.only && b.id !== ctx.only) || (cfg.visibleOnly && !b.vis.los)) continue;
+    if (!b.alive || !b.replicated || b.team === ctx.team || (ctx.only && b.id !== ctx.only) || (cfg.visibleOnly && !b.vis.los)) continue;
     const a = angleTo(ctx.eye, ctx.yaw, ctx.pitch, aimPoint(b, cfg.region, tmp));
     if (a.deg > cfg.fov) continue;
     if (b.id === s.targetId) current = b;
@@ -70,6 +78,7 @@ export function stepAssist(s: AimState, cfg: AimSettings['assist'], ctx: AssistC
   }
   if (!target) return none;
   aimPoint(target, cfg.region, s.point);
+  if (cfg.prediction && ctx.bulletSpeed) leadPoint(target, ctx.eye, ctx.bulletSpeed, s.point);
   const a = angleTo(ctx.eye, ctx.yaw, ctx.pitch, s.point);
   s.error = a.deg;
   s.active = cfg.activation === 'always' || (cfg.activation === 'ads' ? ctx.ads : ctx.firing);

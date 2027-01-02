@@ -1,5 +1,5 @@
 import { CONTAINER, MapBuilder } from './MapBuilder';
-import type { MapDef } from './types';
+import type { MapDef, Props } from './types';
 
 const C = {
   red: '#8a3a34', blue: '#3a5671', green: '#4b5d47', grey: '#767d83', ochre: '#94743c', wall: '#a3a59f', olive: '#6a6f5c',
@@ -215,11 +215,27 @@ export function buildCompound(): MapDef {
     m.decor.push({ shape: 'cylinder', mat: 'concrete', tint: '#8b8580', x, y: h / 2, z, w: r, h, d: r });
   for (const [x, z] of [[-70, -22], [70, 48]] as const) m.decor.push({ shape: 'cylinder', mat: 'rust', tint: '#7e7f7b', x, y: 6, z, w: 7, h: 12, d: 7 });
 
+  // --- Doors and vehicles ------------------------------------------------------------
+  const doors: Props['doors'] = [];
+  const door = (x: number, z: number, w: number, alongX: boolean, y = 0, h = 2.2): void => {
+    const a = w / 2 - 0.02, t = 0.045;
+    if (alongX) m.box(x - a, z - t, x + a, z + t, y, y + h, 'metal', { hidden: true }); else m.box(x - t, z - a, x + t, z + a, y, y + h, 'metal', { hidden: true });
+    doors.push({ box: m.boxes[m.boxes.length - 1]!, alongX, x, y, z, w: a * 2, h });
+  };
+  door(22, -11, 1.6, true, 0, 2.3); door(11, -20, 1.3, false, 0, 2.3); door(14.5, -21.2, 1.3, true); door(18.6, -13.3, 1.3, false); door(11, -14.5, 1.3, false, 3.4, 2.3);
+  door(-19.5, -10, 1.3, true, 0, 2.3); door(-36, -17, 1.3, false, 0, 2.3); door(-21, 12, 1.4, true); door(-35, 23, 1.4, false);
+  const vehicles: Props['vehicles'] = [{ name: 'Ranger 4x4', x: 32, z: -4.6, alongX: true, tint: '#4d5742' }, { name: 'Courier Van', x: -20, z: 2.95, alongX: true, tint: '#6d7275' }, { name: 'Hatchback', x: 4.5, z: -22.3, alongX: false, tint: '#7a3b34' }];
+  for (const v of vehicles) for (const [l, w, y0, y1] of [[2.1, 0.88, 0.3, 1.0], [1.15, 0.78, 1.0, 1.62]] as const) { const a = v.alongX ? l : w, b = v.alongX ? w : l; m.box(v.x - a, v.z - b, v.x + a, v.z + b, y0, y1, 'metal', { hidden: true }); }
+
   const wp = (...p: [number, number, number?][]) => p.map(([x, z, y]) => ({ x, z, y }));
   return {
     id: 'compound', name: 'NEXUS Training Grounds', bounds: { x0: -42, z0: -34, x1: 42, z1: 34 }, ground: 'gravel',
     boxes: m.boxes, decor: m.decor, lamps: m.lamps, trees: m.trees, grass: m.grass,
     labels: [{ x: -24.5, z: -19.5, text: 'WAREHOUSE' }, { x: 21.5, z: -20, text: 'ADMIN' }, { x: -26.5, z: 19.5, text: 'WORKSHOP' }, { x: 21, z: 18.6, text: 'YARD' }],
+    props: {
+      doors, vehicles, stashes: [{ x: -39.5, z: 26 }, { x: 39, z: -14 }, { x: -12.5, z: -28 }, { x: 39, z: 27 }],
+      bases: [{ name: 'Alpha Camp', x: -5, z: 29, r: 9, owner: 'ALPHA' }, { name: 'Bravo Depot', x: 21.5, z: -20, r: 13, owner: 'BRAVO' }],
+    },
     spawns: {
       player: { x: -3, z: 29, yaw: 0 },
       ALPHA: [{ x: -5, z: 31 }, { x: 0, z: 31.5 }, { x: -12, z: 25 }, { x: 4, z: 29 }, { x: -37, z: 29 }, { x: -12, z: 12 }],

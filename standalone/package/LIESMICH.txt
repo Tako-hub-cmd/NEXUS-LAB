@@ -1,0 +1,24 @@
+NEXUS LAB - Internal GUI (eigenständiges Paket)
+
+Starten
+  Windows:  Start-Windows.cmd doppelklicken. Öffnet ein eigenes Fenster
+            in Edge oder Chrome und fordert Direct3D 11 an.
+  Sonst:    NEXUS-Internal.html im Browser öffnen.
+  Es wird kein Server, keine Installation und kein Internet benötigt.
+
+Tasten (änderbar unter System > Keybinds)
+  INSERT Menü     END Panic-Taste     F Benutzen
+  F2 Radar        F3 ESP              F4 Aim Assist     N Noclip
+  WASD Bewegen    Shift Sprint        C Ducken          V Third Person
+
+Inhalt
+  NEXUS-Internal.html   Menü, Funktionen und Simulation in einer Datei
+  Start-Windows.cmd     Starter für Windows
+  source                Quellcode. Bauen mit Node.js 22 oder neuer:
+                          npm install
+                          npm run build:internal
+                        Ergebnis: dist-internal/NEXUS-Internal.html
+
+Alle Funktionen wirken auf die mitgelieferte Simulation. Das Paket greift
+auf keine anderen Programme oder Spiele zu. Einstellungen und Configs
+werden nur lokal im Browserprofil gespeichert.

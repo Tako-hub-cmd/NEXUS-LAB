@@ -12,7 +12,7 @@ export function rgba(hex: string, a: number): string {
 
 /** Applies the player filters; also used by radar and silhouettes. */
 export function passes(b: Bot, v: Visuals, team: Team): boolean {
-  if (!b.alive && !v.showDead) return false;
+  if (!b.replicated || (!b.alive && !v.showDead)) return false;
   if (!v.showNpcs && b.behavior === 'passive') return false;
   if (v.team !== 'all' && (b.team === team) !== (v.team === 'friendlies')) return false;
   return b.vis.distance <= v.maxDistance && !(v.visibleOnly && b.vis.state !== 'visible');
@@ -23,7 +23,7 @@ export const baseColor = (b: Bot, v: Visuals, team: Team): string =>
 
 const FONT = "'Inter Variable',Inter,sans-serif";
 
-function text(c: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, color: string, outline: boolean, weight = 600): void {
+export function text(c: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, color: string, outline: boolean, weight = 600): void {
   c.font = `${weight} ${size}px ${FONT}`;
   if (outline) { c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = Math.max(2, size * 0.24); c.lineJoin = 'round'; c.strokeText(t, x, y); }
   c.fillStyle = color;
@@ -101,6 +101,7 @@ export function drawEsp(c: CanvasRenderingContext2D, p: Projector, w: SimWorld, 
     if (v.visibility.indicator && b.alive) {
       c.fillStyle = color; c.beginPath(); c.arc(cx, box.y + box.h + 7 * k, 2.4 * k, 0, 7); c.fill();
     }
+    if (v.weapon && b.alive) text(c, b.weapon, cx, box.y + box.h + (v.visibility.indicator ? 21 : 13) * k, v.textSize * 0.9 * k, '#C3CCD6', v.textOutline, 500);
     c.globalAlpha = 1;
   }
 }

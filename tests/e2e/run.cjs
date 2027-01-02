@@ -20,7 +20,10 @@ const groups = {
     await p.keyboard.press('Insert'); await wait(300);
     if (!(await st()).controlled) await p.click('button:has-text("Play simulation")');
     await wait(400); ok('pointer is locked while playing', (await st()).locked);
-    const move = async (keys, ms) => { const s = await st(); for (const k of keys) await p.keyboard.down(k); await wait(ms); for (const k of keys) await p.keyboard.up(k); const e = await st(); return { d: Math.hypot(e.x - s.x, e.z - s.z), t: e.time - s.time, e }; };
+    // Waits in simulation time, because a software renderer can be much slower than real time.
+    const sim = async (sec) => { const end = (await st()).time + sec; for (let i = 0; i < 200 && (await st()).time < end; i++) await wait(40); };
+    const move = async (keys, ms) => { const s = await st(); for (const k of keys) await p.keyboard.down(k); await sim(ms / 1000); for (const k of keys) await p.keyboard.up(k); const e = await st(); return { d: Math.hypot(e.x - s.x, e.z - s.z), t: e.time - s.time, e }; };
+    await p.evaluate(async () => { (await import('/src/engine/Engine.ts')).engine.compound.player.pos.x = -1; }); // the gap in the road barrier
     const walk = await move(['KeyW'], 900), run = await move(['ShiftLeft', 'KeyW'], 900);
     ok('W moves the player', walk.d > 1, walk.d); ok('Shift is faster', run.d / run.t > (walk.d / walk.t) * 1.2, [walk.d / walk.t, run.d / run.t]);
     const back = await move(['KeyS'], 700); ok('S moves back', back.d > 0.5, back.d);
@@ -29,7 +32,7 @@ const groups = {
     await wait(500); const y0 = (await st()).yaw; await p.mouse.move(700, 400); await p.mouse.move(900, 400, { steps: 6 }); await wait(200); ok('mouse turns the view', Math.abs((await st()).yaw - y0) > 0.02, (await st()).yaw - y0);
     const am = (await st()).ammo; await p.mouse.down(); await wait(700); await t.shot('fire'); await p.mouse.up(); await wait(150); const af = (await st()).ammo; ok('firing uses ammunition', af < am, [am, af]);
     await p.keyboard.press('KeyR'); await p.waitForFunction(async () => (await import('/src/engine/store.ts')).useSim.getState().player.ammo === 30, null, { timeout: 9000 }).then(() => ok('R reloads the magazine', true), () => ok('R reloads the magazine', false));
-    const f0 = (await st()).fov; await p.mouse.down({ button: 'right' }); await wait(600); const f1 = (await st()).fov; await p.mouse.up({ button: 'right' }); ok('right mouse aims', f1 < f0 - 5, [f0, f1]);
+    const f0 = (await st()).fov; await p.mouse.down({ button: 'right' }); await sim(0.5); const f1 = (await st()).fov; await p.mouse.up({ button: 'right' }); ok('right mouse aims', f1 < f0 - 5, [f0, f1]);
     await p.keyboard.press('KeyV'); await wait(300); await t.shot('third'); ok('V switches to third person', await t.setting('simulation.thirdPerson')); await p.keyboard.press('KeyV');
     await p.keyboard.press('F3'); await wait(150); ok('F3 toggles ESP', !(await t.setting('visuals.enabled'))); await p.keyboard.press('F3');
     await p.keyboard.press('F2'); await wait(150); ok('F2 toggles the radar', !(await t.setting('radar.enabled'))); await p.keyboard.press('F2');
@@ -50,7 +53,7 @@ const groups = {
     const b = await box(); ok('the menu can be dragged', Math.abs(b.x - a.x + 60) < 3 && Math.abs(b.y - a.y - 30) < 3, [b.x - a.x, b.y - a.y]);
     await p.mouse.move(b.x + b.width - 6, b.y + b.height - 6); await p.mouse.down(); await p.mouse.move(b.x + b.width - 126, b.y + b.height - 86, { steps: 4 }); await p.mouse.up();
     const c = await box(); ok('the menu can be resized', c.width < b.width - 90 && c.height < b.height - 60, [c.width - b.width, c.height - b.height]);
-    for (const n of ['Aim', 'Radar', 'Misc', 'Configs', 'Visuals']) { await p.click(`${W} nav button:has-text("${n}")`); await wait(120); await t.shot(`menu-${n.toLowerCase()}`); }
+    for (const n of ['Combat', 'Movement', 'Items', 'World', 'Engine', 'System', 'Visuals']) { await p.click(`${W} nav button:has-text("${n}")`); await wait(120); await t.shot(`menu-${n.toLowerCase()}`); }
     ok('all menu tabs open', await p.isVisible(`${W} nav [aria-current=page]:has-text("Visuals")`));
     await p.fill(`${W} input[type=search]`, 'radar'); await wait(200); ok('search finds settings', (await p.locator(`${W} [role=switch], ${W} input[type=range]`).count()) > 2); await p.fill(`${W} input[type=search]`, '');
     const before = await t.setting('visuals.skeleton.enabled'); await p.click(`${W} [role=switch][aria-label="Skeleton"]`); ok('a switch changes the setting', (await t.setting('visuals.skeleton.enabled')) !== before);

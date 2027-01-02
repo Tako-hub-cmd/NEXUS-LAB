@@ -38,6 +38,19 @@ npm run preview    # serve the production build
 - **Detection Lab**: five scenarios with an evidence timeline, and a quiz
 - **Settings**: interface, simulation, keys, performance, data
 
+## Internal menu as a separate package
+
+The internal menu with its simulation can be packed without the rest of the platform:
+
+```
+npm run build:internal       # dist-internal/NEXUS-Internal.html, one file, opens without a server
+python3 standalone/pack.py   # dist-internal/NEXUS-Internal.zip with Windows starter and sources
+node tests/e2e/internal.cjs  # opens the file from disk and uses every page
+```
+
+`Start-Windows.cmd` opens it in an Edge or Chrome window and requests Direct3D 11 (`--use-angle=d3d11`).
+Hooks, packets, server checks and the capture feed all belong to the built-in simulation.
+
 ## Structure
 
 ```text

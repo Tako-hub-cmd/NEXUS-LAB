@@ -58,10 +58,10 @@ export function SColor({ path, compact, ...p }: RowProps & { compact?: boolean }
   return <div className={cx('grid h-[calc(var(--row,2.15rem)+0.2rem)] items-center gap-3', compact ? 'grid-cols-[1fr_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]')}><Label {...p} /><ColorField value={v} onChange={set} label={p.label} compact={compact} disabled={p.disabled} /></div>;
 }
 
-export function Group({ title, children, className, action }: { title: string; children: ReactNode; className?: string; action?: ReactNode }) {
+export function Group({ title, children, className, action, badge }: { title: string; badge?: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
     <section className={cx('well min-w-0 px-4 pb-3 pt-2.5', className)}>
-      <div className="mb-1.5 flex h-7 items-center justify-between border-b border-white/5 pb-1.5"><h3 className="group-title">{title}</h3>{action}</div>
+      <div className="mb-1.5 flex h-7 items-center justify-between border-b border-white/5 pb-1.5"><div className="flex min-w-0 items-center"><h3 className="group-title">{title}</h3>{badge}</div>{action}</div>
       {children}
     </section>
   );
