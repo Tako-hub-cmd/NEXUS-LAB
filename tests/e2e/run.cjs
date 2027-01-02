@@ -23,8 +23,9 @@ const groups = {
     // Waits in simulation time, because a software renderer can be much slower than real time.
     const sim = async (sec) => { const end = (await st()).time + sec; for (let i = 0; i < 200 && (await st()).time < end; i++) await wait(40); };
     const move = async (keys, ms) => { const s = await st(); for (const k of keys) await p.keyboard.down(k); await sim(ms / 1000); for (const k of keys) await p.keyboard.up(k); const e = await st(); return { d: Math.hypot(e.x - s.x, e.z - s.z), t: e.time - s.time, e }; };
-    await p.evaluate(async () => { (await import('/src/engine/Engine.ts')).engine.compound.player.pos.x = -1; }); // the gap in the road barrier
-    const walk = await move(['KeyW'], 900), run = await move(['ShiftLeft', 'KeyW'], 900);
+    // Both runs start at the same place, well before the road barrier.
+    const start = () => p.evaluate(async () => { const w = (await import('/src/engine/Engine.ts')).engine.compound; Object.assign(w.player.pos, { x: -3, z: 31 }); w.player.vel.x = w.player.vel.z = 0; w.server.sync(w.player.pos); });
+    await start(); const walk = await move(['KeyW'], 700); await start(); const run = await move(['ShiftLeft', 'KeyW'], 700);
     ok('W moves the player', walk.d > 1, walk.d); ok('Shift is faster', run.d / run.t > (walk.d / walk.t) * 1.2, [walk.d / walk.t, run.d / run.t]);
     const back = await move(['KeyS'], 700); ok('S moves back', back.d > 0.5, back.d);
     await p.keyboard.down('Space'); let top = 0; for (let i = 0; i < 12; i++) { top = Math.max(top, (await st()).y); await wait(40); } await p.keyboard.up('Space'); ok('Space jumps', top > 0.3, top);
